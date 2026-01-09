@@ -62,6 +62,7 @@ y = daily_df["Revenue"].values
 model = LinearRegression().fit(X, y)
 future = np.arange(len(daily_df), len(daily_df)+7).reshape(-1, 1)
 pred = model.predict(future)
+
 forecast_dates = pd.date_range(daily_df["Date"].iloc[-1] + timedelta(days=1), periods=7)
 forecast_df = pd.DataFrame({"Date": forecast_dates, "Forecast": pred})
 
@@ -70,22 +71,25 @@ combined = pd.concat([
     daily_df.rename(columns={"Revenue": "Value"}),
     forecast_df.rename(columns={"Forecast": "Value"})
 ])
-fig = px.line(combined, x="Date", y="Value", title="Historical + Forecast")
-fig.add_vline(x=daily_df["Date"].iloc[-1], line_dash="dash", line_color="red", annotation_text="Forecast Start")
+
+fig = px.line(combined, x="Date", y="Value", title="Historical + 7-Day Forecast")
+
+# Add vertical line - FIX: convert Timestamp to string
+last_actual_date_str = daily_df["Date"].iloc[-1].strftime('%Y-%m-%d')
+
+fig.add_vline(
+    x=last_actual_date_str,  # Use string format
+    line_dash="dash",
+    line_color="red",
+    annotation_text="Forecast Start",
+    annotation_position="top right"
+)
+
 st.plotly_chart(fig, use_container_width=True)
-
-# Top 5 Products (mock)
-top_products = pd.DataFrame({
-    "Product": ["Rice", "Beans", "Oil", "Sugar", "Soap"],
-    "Revenue": [45000, 38000, 32000, 28000, 25000]
-}).sort_values("Revenue", ascending=False)
-st.markdown("### 🔥 Top 5 Products")
-fig_bar = px.bar(top_products, x="Revenue", y="Product", orientation="h", title="Top Performers")
-st.plotly_chart(fig_bar, use_container_width=True)
-
 # Footer
 st.markdown("""
     <div class="footer">
         Built by <strong>Update-24 Tech Services</strong> — Intelligent Digital Solutions
     </div>
+
 """, unsafe_allow_html=True)
